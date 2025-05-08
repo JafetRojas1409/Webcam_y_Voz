@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animación de Saturno</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      height: 100vh;
+      background: url("Espacio.png") no-repeat center center;
+      background-size: cover;
+    }
+
+    .espacio {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .saturno-cont {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .saturno {
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(
+    circle at 30% 30%,
+    #f7e7b4 0%,
+    #e0c68e 30%,
+    #caa76d 60%,
+    #b18a50 80%,
+    #9b7440 100%
+  );
+    border-radius: 50%;
+    position: relative;
+    z-index: 2;
+    left: 75px;
+    top: 70px;
+}
+
+    .anillo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 300px;
+      height: 200px;
+      margin-left: -80px;
+      margin-top: -20px;
+      border: 3px solid rgba(255, 255, 255, 0.4);
+      border-radius: 50%;
+      transform: rotateX(60deg);
+      animation: ani 10s linear infinite;
+      z-index: 1;
+    }
+
+    @keyframes ani {
+      0% { transform: rotateX(60deg) rotate(0deg); }
+      100% { transform: rotateX(60deg) rotate(360deg); }
+    }
+
+    .cometa {
+      position: absolute;
+      top: -50px;
+      left: -100px;
+      width: 60px;
+      height: 40px;
+      background: url("https://img.freepik.com/foto-gratis/piedra-negro_1194-5746.jpg?semt=ais_hybrid&w=740");
+      border-radius: 50%;
+      box-shadow: -30px 0px 20px rgba(255, 255, 255, 0.5);
+      animation: com 10s ease-in-out infinite;
+    }
+
+    @keyframes com {
+      0% {
+        transform: translate(-100px, -50px) scale(1);
+        opacity: 0;
+      }
+      20% {
+        opacity: 1;
+      }
+      50% {
+        transform: translate(120vw, 60vh) scale(1.5);
+        opacity: 0.8;
+      }
+      100% {
+        transform: translate(150vw, 90vh) scale(0.5);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="espacio">
+    <div class="saturno-cont">
+      <div class="saturno"></div>
+      <div class="anillo"></div>
+    </div>
+    <div class="cometa"></div>
+  </div>
+</body>
+</html>
