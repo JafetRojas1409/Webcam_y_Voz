@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webcam con Reconocimiento de Voz</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        video, canvas {
+            max-width: 100%;
+            border: 2px solid #333;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #message {
+            margin-top: 10px;
+            font-size: 1.1em;
+            color: #555;
+            font-weight: bold;
+        }
+        .instructions {
+            margin-bottom: 20px;
+            text-align: center;
+            color: #444;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="instructions">
+        <h2>Webcam y Reconocimiento de Voz</h2>
+        <p>Asegúrate de que el micrófono esté activado. Di la palabra **"foto"** para capturar una imagen.</p>
+    </div>
+
+    <div class="container">
+        <video id="video" autoplay></video>
+        <canvas id="canvas" style="display:none;"></canvas>
+        <button id="downloadBtn" style="display:none;">Descargar Foto</button>
+        <p id="message">Esperando acceso a la cámara y al micrófono...</p>
+    </div>
+
+    <script>
+        // Obtener los elementos del DOM
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const message = document.getElementById('message');
+        const ctx = canvas.getContext('2d');
+
+        // Configuración de la API de Reconocimiento de Voz
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+
+        // Verificar si el navegador soporta las APIs necesarias
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            message.textContent = 'Tu navegador no soporta la API de cámara.';
+            message.style.color = 'red';
+        } else if (!SpeechRecognition) {
+            message.textContent = 'Tu navegador no soporta la API de reconocimiento de voz.';
+            message.style.color = 'red';
+        } else {
+            // Iniciar la cámara y el reconocimiento de voz
+            initCameraAndSpeech();
+        }
+
+        /**
+         * Función principal para inicializar la cámara y el reconocimiento de voz.
+         */
+        function initCameraAndSpeech() {
+            // 1. Acceder a la cámara web
+            navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+                .then(stream => {
+                    video.srcObject = stream;
+                    video.onloadedmetadata = () => {
+                        video.play();
+                        message.textContent = 'Di "foto" para capturar la imagen.';
+                        
+                        // Configurar el tamaño del canvas al del video
+                        canvas.width = video.videoWidth;
+                        canvas.height = video.videoHeight;
+                        
+                        // Iniciar el reconocimiento de voz después de que la cámara esté lista
+                        startSpeechRecognition();
+                    };
+                })
+                .catch(err => {
+                    message.textContent = 'Error al acceder a la cámara. Por favor, asegúrate de dar permiso.';
+                    message.style.color = 'red';
+                    console.error('Error de acceso a la cámara:', err);
+                });
+
+            // 2. Configurar y empezar el reconocimiento de voz
+            function startSpeechRecognition() {
+                recognition = new SpeechRecognition();
+                recognition.lang = 'es-ES'; // Idioma en español
+                recognition.continuous = true; // Mantener la escucha activa
+                recognition.interimResults = false; // Solo resultados finales
+                
+                // Manejar el resultado del reconocimiento
+                recognition.onresult = (event) => {
+                    const last = event.results.length - 1;
+                    const transcript = event.results[last][0].transcript.toLowerCase().trim();
+                    console.log('Palabra detectada:', transcript);
+
+                    if (transcript.includes('foto')) {
+                        capturePhoto();
+                    }
+                };
+
+                // Reiniciar el reconocimiento si se detiene (ej. por inactividad)
+                recognition.onend = () => {
+                    console.log('Reconocimiento de voz terminado. Reiniciando...');
+                    recognition.start();
+                };
+
+                // Manejar errores
+                recognition.onerror = (event) => {
+                    console.error('Error de reconocimiento de voz:', event.error);
+                    message.textContent = 'Error en el reconocimiento de voz. Intentando reiniciar...';
+                };
+
+                // Iniciar el reconocimiento
+                recognition.start();
+            }
+        }
+
+        /**
+         * Función para capturar la imagen de la cámara.
+         */
+        function capturePhoto() {
+            // Dibujar la imagen del video en el canvas
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Ocultar el video y mostrar el canvas y el botón
+            video.style.display = 'none';
+            canvas.style.display = 'block';
+            downloadBtn.style.display = 'block';
+            
+            message.textContent = '¡Foto capturada! Puedes descargarla ahora.';
+        }
+
+        /**
+         * Event listener para el botón de descarga.
+         */
+        downloadBtn.addEventListener('click', () => {
+            // Crear un enlace temporal para la descarga
+            const imageURL = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.href = imageURL;
+            link.download = 'mi_foto.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    </script>
+
+</body>
+</html>
